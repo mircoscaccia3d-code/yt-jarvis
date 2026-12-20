@@ -1,3 +1,51 @@
 {
-  "jobs": []
+  "jobs": [
+    {
+      "id": "37d97d98bd",
+      "sourceType": "youtube",
+      "sourceUrl": "https://www.youtube.com/watch?v=X0R-AFYyxuw",
+      "fileName": null,
+      "videoId": "X0R-AFYyxuw",
+      "title": "#baki #yujirohanma #bakivsyujiro #anime #amv #animeedit #shorts #hanm",
+      "channel": "Anime shorts 3.0 1M ",
+      "thumbnail": "https://i.ytimg.com/vi/X0R-AFYyxuw/hq720_2.jpg?sqp=-oaymwEoCIAKENAF8quKqQMcGADwAQH4AbYIgAK4CIoCDAgAEAEYZSBRKE4wDw==&rs=AOn4CLBRhAahvkjZpiINXAoAoGY5-E_2aw",
+      "durationSec": 16,
+      "anime": "Baki",
+      "episode": null,
+      "includeSubtitles": false,
+      "requestedClips": 3,
+      "status": "done",
+      "step": "Fatto. Gli edit sono pronti.",
+      "progress": 100,
+      "error": null,
+      "clips": [
+        {
+          "index": 1,
+          "title": "La potenza della stirpe Hanma",
+          "hook": "La vera forza non conosce limiti...",
+          "caption": "Scontro tra leggende assolute! Chi dominerà il ring? Guarda fino alla fine e lascia un like!",
+          "hashtags": [
+            "baki",
+            "animeedit",
+            "yujirohanma",
+            "animemoments",
+            "combattimento"
+          ],
+          "start": 0,
+          "end": 16,
+          "importance": 76,
+          "reason": "Ottimo ritmo visivo con 10 cambi scena e un'intensità perfetta per un edit d'azione compatto.",
+          "anime": "Baki",
+          "episode": null,
+          "file": "clip-1.mp4",
+          "url": "/api/clips/37d97d98bd/file/clip-1.mp4",
+          "durationSec": 16
+        }
+      ],
+      "transcriptSource": null,
+      "createdAt": "2026-12-20T17:21:47.283Z",
+      "updatedAt": "2026-12-20T17:22:29.254Z",
+      "channelId": null
+    }
+  ]
 }

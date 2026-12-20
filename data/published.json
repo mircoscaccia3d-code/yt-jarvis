@@ -1,3 +1,15 @@
 {
-  "entries": []
+  "entries": [
+    {
+      "key": "37d97d98bd:clip-1.mp4",
+      "status": "published",
+      "jobId": "37d97d98bd",
+      "clipIndex": 1,
+      "title": "La potenza della stirpe Hanma",
+      "at": "2026-12-20T17:22:29.741Z",
+      "videoId": "z3cNWeCqoX4",
+      "url": "https://youtu.be/z3cNWeCqoX4",
+      "privacy": "public"
+    }
+  ]
 }
