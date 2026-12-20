@@ -100,6 +100,17 @@ async function bootstrapToken(): Promise<void> {
   log("Token YouTube caricato dal secret.");
 }
 
+async function bootstrapCookies(): Promise<void> {
+  const raw = process.env.YTDLP_COOKIES?.trim();
+  if (!raw) return;
+  const content = raw.includes("\t") ? raw : Buffer.from(raw, "base64").toString("utf8");
+  if (!content.includes("\t")) throw new Error("Il secret YTDLP_COOKIES non contiene cookie validi.");
+  const file = path.join(DATA_DIR, "yt-cookies.txt");
+  await fs.writeFile(file, content, { mode: 0o600 });
+  process.env.YTDLP_COOKIES_FILE = file;
+  log("Cookie YouTube caricati dal secret.");
+}
+
 function publishPrivacy(): YouTubePrivacy {
   const value = process.env.AGENT_PRIVACY?.trim().toLowerCase() || "public";
   return value === "unlisted" || value === "private" ? value : "public";
@@ -142,6 +153,7 @@ async function main(): Promise<void> {
       "YouTube non è collegato: aggiungi il secret YOUTUBE_TOKEN_JSON con il contenuto del file .youtube-token.json.",
     );
   }
+  await bootstrapCookies();
 
   // Canali scritti a mano (campo "canali" del pulsante Run workflow su GitHub).
   const extra = (process.env.AGENT_ADD_CHANNELS ?? "")
@@ -189,8 +201,21 @@ async function main(): Promise<void> {
       const sorted = [...found]
         .filter((video) => video.durationSec >= 5 && video.durationSec <= 7200)
         .sort((a, b) => b.views - a.views);
-      const picks = sorted.filter((video) => !used.has(video.id)).slice(0, wantNiche);
-      log(`Trovati ${sorted.length} video; scelgo ${picks.length} non ancora usati.`);
+      // Tengo solo i video che parlano davvero della nicchia (es. "anime" e "edit" in titolo, tag o descrizione).
+      const tokens = niche
+        .toLowerCase()
+        .split(/\s+/)
+        .filter((token) => token.length >= 3);
+      const matches = (video: (typeof sorted)[number]): boolean => {
+        const text = `${video.title} ${video.description} ${video.tags.join(" ")}`.toLowerCase();
+        return tokens.every((token) => text.includes(token));
+      };
+      const inNiche = sorted.filter(matches);
+      const pool = inNiche.length > 0 ? inNiche : sorted;
+      const picks = pool.filter((video) => !used.has(video.id)).slice(0, wantNiche);
+      log(
+        `Trovati ${sorted.length} video (${inNiche.length} della nicchia); scelgo ${picks.length} non ancora usati.`,
+      );
       for (const video of picks) {
         used.add(video.id);
         try {

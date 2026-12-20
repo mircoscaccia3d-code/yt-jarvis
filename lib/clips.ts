@@ -32,6 +32,16 @@ const MIN_DURATION_SEC = 5;
 const MAX_JOBS = 40;
 export const MAX_UPLOAD_BYTES = 2 * 1024 * 1024 * 1024;
 
+/** Opzioni extra per yt-dlp (cookie e client YouTube), utili sui server di GitHub Actions. */
+function ytdlpExtraArgs(): string[] {
+  const args: string[] = [];
+  const cookies = process.env.YTDLP_COOKIES_FILE?.trim();
+  if (cookies) args.push("--cookies", cookies);
+  const extractor = process.env.YTDLP_EXTRACTOR_ARGS?.trim();
+  if (extractor) args.push("--extractor-args", extractor);
+  return args;
+}
+
 type JobStore = {
   jobs: Map<string, ClipJob>;
   queue: string[];
@@ -355,7 +365,7 @@ type Meta = {
 async function fetchMetadata(url: string): Promise<Meta> {
   const { stdout } = await run(
     YTDLP,
-    ["--no-playlist", "--no-warnings", "--skip-download", "--dump-single-json", url],
+    ["--no-playlist", "--no-warnings", "--skip-download", ...ytdlpExtraArgs(), "--dump-single-json", url],
     { timeoutMs: 120_000 },
   );
   const start = stdout.indexOf("{");
@@ -1022,6 +1032,7 @@ async function processJob(id: string): Promise<void> {
         "--no-playlist",
         "--no-warnings",
         "--newline",
+        ...ytdlpExtraArgs(),
         "-f",
         "bv*[height<=1080][ext=mp4][protocol=https]+ba[ext=m4a][protocol=https]/b[height<=1080][ext=mp4][protocol=https]/b[protocol=https]/b",
         "--merge-output-format",

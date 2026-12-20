@@ -81,6 +81,8 @@ jobs:
           PIXAZO_API_KEY: ${{ secrets.PIXAZO_API_KEY }}
           TIKTOK_REDIRECT_URI: ${{ secrets.TIKTOK_REDIRECT_URI }}
           YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+          YTDLP_COOKIES: ${{ secrets.YTDLP_COOKIES || '' }}
+          YTDLP_EXTRACTOR_ARGS: ${{ vars.YTDLP_EXTRACTOR_ARGS || '' }}
           EDITOR_AI: cloud
           AGENT_NICHE: ${{ inputs.niche || vars.AGENT_NICHE || 'anime edit' }}
           AGENT_VIDEOS_PER_RUN: ${{ vars.AGENT_VIDEOS_PER_RUN || '1' }}
