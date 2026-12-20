@@ -1,3 +1,28 @@
 {
-  "jobs": []
+  "jobs": [
+    {
+      "id": "bde5f99b0b",
+      "sourceType": "youtube",
+      "sourceUrl": "https://www.youtube.com/watch?v=gq0utKweXws",
+      "fileName": null,
+      "videoId": null,
+      "title": "Video YouTube",
+      "channel": null,
+      "thumbnail": null,
+      "durationSec": 0,
+      "anime": null,
+      "episode": null,
+      "includeSubtitles": false,
+      "requestedClips": 3,
+      "status": "error",
+      "step": "Errore",
+      "progress": 5,
+      "error": "yt-dlp: ERROR: [youtube] gq0utKweXws: Requested format is not available. Use --list-formats for a list of available formats",
+      "clips": [],
+      "transcriptSource": null,
+      "createdAt": "2026-12-20T16:50:21.215Z",
+      "updatedAt": "2026-12-20T16:50:24.820Z",
+      "channelId": null
+    }
+  ]
 }
