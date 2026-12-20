@@ -1,6 +1,7 @@
 ' Avvia JARVIS YT in background su http://127.0.0.1:3000 e apre il browser quando e' pronto
 Set shell = CreateObject("WScript.Shell")
-project = "C:\Users\mirco\OneDrive\Desktop\ai\h"
+Set fso = CreateObject("Scripting.FileSystemObject")
+project = fso.GetParentFolderName(WScript.ScriptFullName)
 url = "http://127.0.0.1:3000"
 shell.CurrentDirectory = project
 shell.Run "cmd /c npm run start -- -H 127.0.0.1 -p 3000 >> """ & project & "\jarvis.log"" 2>&1", 0, False
