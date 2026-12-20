@@ -11,37 +11,36 @@ on:
 jobs:
   debug:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
     steps:
       - name: Prepara yt-dlp con plugin
         run: |
           python3 -m venv tools/venv
           tools/venv/bin/python -m pip install --upgrade pip --quiet
           tools/venv/bin/python -m pip install --quiet "yt-dlp==2026.12.12" "bgutil-ytdlp-pot-provider==2.0.2"
-          tools/venv/bin/python -m pip list 2>/dev/null | grep -i -E "yt-dlp|bgutil"
 
       - name: Avvia provider
         run: |
           docker run -d --name bgutil-provider --init -p 127.0.0.1:4416:4416 brainicism/bgutil-ytdlp-pot-provider
           sleep 4
-          docker logs bgutil-provider 2>&1 | tail -5
 
-      - name: Prova con e senza cookie
+      - name: Prova SABR e client
         env:
           COOKIES: ${{ secrets.YTDLP_COOKIES }}
           URL: ${{ inputs.url }}
         run: |
           set +e
           printf '%s\n' "$COOKIES" > /tmp/cookies.txt
-          echo "=== 1) senza cookie, solo plugin (client default) ==="
-          timeout 60 tools/venv/bin/yt-dlp -v --simulate -F "$URL" 2>&1 | grep -i -E "plugin|pot|provider|ERROR|Sign in|^[0-9]+ " | head -15
-          echo "=== 2) con cookie, client default ==="
-          timeout 60 tools/venv/bin/yt-dlp -v --cookies /tmp/cookies.txt --simulate -F "$URL" 2>&1 | grep -i -E "plugin|pot|provider|client|ERROR|^[0-9]+ " | head -30
-          echo "=== 3) con cookie, client web ==="
-          timeout 60 tools/venv/bin/yt-dlp -v --cookies /tmp/cookies.txt --extractor-args "youtube:player_client=web" --simulate -F "$URL" 2>&1 | grep -i -E "pot|provider|ERROR|^[0-9]+ " | head -15
-          echo "=== 4) con cookie, client mweb ==="
-          timeout 60 tools/venv/bin/yt-dlp -v --cookies /tmp/cookies.txt --extractor-args "youtube:player_client=mweb" --simulate -F "$URL" 2>&1 | grep -i -E "pot|provider|ERROR|^[0-9]+ " | head -15
-          echo "=== 5) senza cookie, client mweb ==="
-          timeout 60 tools/venv/bin/yt-dlp -v --extractor-args "youtube:player_client=mweb" --simulate -F "$URL" 2>&1 | grep -i -E "pot|provider|ERROR|^[0-9]+ |Sign in" | head -15
-          echo "=== log provider ==="
-          docker logs bgutil-provider 2>&1 | tail -15
+          Y=tools/venv/bin/yt-dlp
+          echo "=== A) cookie + formats=duplicate -F ==="
+          timeout 70 $Y --cookies /tmp/cookies.txt --extractor-args "youtube:formats=duplicate" -F "$URL" 2>&1 | grep -E "^[0-9]+ |ERROR|skipped|SABR" | head -12
+          echo "=== B) cookie + formats=duplicate + web -F ==="
+          timeout 70 $Y --cookies /tmp/cookies.txt --extractor-args "youtube:formats=duplicate;player_client=web" -F "$URL" 2>&1 | grep -E "^[0-9]+ |ERROR|skipped|SABR" | head -12
+          echo "=== C) cookie + formats=duplicate, simulate sabr ==="
+          timeout 70 $Y --cookies /tmp/cookies.txt --extractor-args "youtube:formats=duplicate" --simulate -f "bv*[height<=1080][protocol=sabr]+ba[protocol=sabr]" --print "%(format_id)s | %(height)s | %(ext)s | %(protocol)s" "$URL" 2>&1 | tail -3
+          for C in tv_samsung web_embedded android_vr ios tv web_safari; do
+            echo "=== D) cookie + client $C ==="
+            timeout 70 $Y --cookies /tmp/cookies.txt --extractor-args "youtube:player_client=$C" --simulate -f "bv*+ba/b" --print "%(format_id)s | %(height)s | %(ext)s | %(protocol)s" "$URL" 2>&1 | tail -2
+          done
+          echo "=== G) senza cookie + formats=duplicate, simulate sabr ==="
+          timeout 70 $Y --extractor-args "youtube:formats=duplicate" --simulate -f "bv*[height<=1080][protocol=sabr]+ba[protocol=sabr]" --print "%(format_id)s | %(height)s | %(ext)s | %(protocol)s" "$URL" 2>&1 | tail -2
