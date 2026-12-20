@@ -1,0 +1,52 @@
+name: Debug yt-dlp (temporaneo)
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "Video YouTube"
+        required: true
+        default: "https://www.youtube.com/watch?v=X0R-AFYyxuw"
+
+jobs:
+  debug:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Prepara yt-dlp con plugin
+        run: |
+          python3 -m venv tools/venv
+          tools/venv/bin/python -m pip install --upgrade pip --quiet
+          tools/venv/bin/python -m pip install --quiet "yt-dlp==2026.12.12" "bgutil-ytdlp-pot-provider==2.0.2"
+
+      - name: Avvia provider
+        run: |
+          docker run -d --name bgutil-provider --init -p 127.0.0.1:4416:4416 brainicism/bgutil-ytdlp-pot-provider
+          sleep 4
+
+      - name: Prova
+        env:
+          CK_NEW: ${{ secrets.YTDLP_COOKIES }}
+          CK_OLD: ${{ secrets.YTDLP_COOKIES_OLD }}
+          URL: ${{ inputs.url }}
+        run: |
+          set +e
+          printf '%s\n' "$CK_NEW" > /tmp/new.txt
+          printf '%s\n' "$CK_OLD" > /tmp/old.txt
+          Y=tools/venv/bin/yt-dlp
+          for SET in new old; do
+            ROWS=$(awk -F'\t' 'NF>=7' /tmp/$SET.txt | wc -l)
+            echo "##### SET $SET: cookie $ROWS #####"
+            echo "-- A) metadata (default) --"
+            timeout 60 $Y --cookies /tmp/$SET.txt --simulate --print "%(title)s" "$URL" 2>&1 | tail -1 | cut -c1-100
+            echo "-- B) metadata + formats=duplicate --"
+            timeout 60 $Y --cookies /tmp/$SET.txt --extractor-args "youtube:formats=duplicate" --simulate --print "%(title)s" "$URL" 2>&1 | tail -1 | cut -c1-100
+            echo "-- C) -F + duplicate --"
+            timeout 60 $Y --cookies /tmp/$SET.txt --extractor-args "youtube:formats=duplicate" -F "$URL" 2>&1 | grep -E "^[0-9]+ |ERROR|skipped" | head -6 | cut -c1-110
+            echo "-- D) simulate sabr + duplicate --"
+            timeout 60 $Y --cookies /tmp/$SET.txt --extractor-args "youtube:formats=duplicate" --simulate -f "bv*[height<=1080][protocol=sabr]+ba[protocol=sabr]" --print "%(format_id)s|%(height)s|%(ext)s|%(protocol)s" "$URL" 2>&1 | tail -1 | cut -c1-100
+          done
+          echo "##### senza cookie + duplicate #####"
+          timeout 60 $Y --extractor-args "youtube:formats=duplicate" --simulate -f "bv*[height<=1080][protocol=sabr]+ba[protocol=sabr]" --print "%(format_id)s|%(height)s|%(ext)s|%(protocol)s" "$URL" 2>&1 | tail -1 | cut -c1-100
+          echo "##### log provider #####"
+          docker logs bgutil-provider 2>&1 | grep -c "Generating POT"
