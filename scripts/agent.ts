@@ -211,7 +211,12 @@ async function main(): Promise<void> {
         return tokens.every((token) => text.includes(token));
       };
       const inNiche = sorted.filter(matches);
-      const pool = inNiche.length > 0 ? inNiche : sorted;
+      // Preferisco i video che nel titolo hanno la nicchia o la parola edit/amv.
+      const preferred = inNiche.filter((video) => {
+        const title = video.title.toLowerCase();
+        return tokens.every((token) => title.includes(token)) || /\b(edit|edits|amv)\b/i.test(title);
+      });
+      const pool = preferred.length > 0 ? preferred : inNiche.length > 0 ? inNiche : sorted;
       const picks = pool.filter((video) => !used.has(video.id)).slice(0, wantNiche);
       log(
         `Trovati ${sorted.length} video (${inNiche.length} della nicchia); scelgo ${picks.length} non ancora usati.`,

@@ -43,20 +43,26 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ffmpeg python3-venv
 
-      - name: Prepara ffmpeg e yt-dlp
+      - name: Prepara ffmpeg
         run: |
           mkdir -p tools/bin tools/models
           ln -sf "$(command -v ffmpeg)" tools/bin/ffmpeg
           ln -sf "$(command -v ffprobe)" tools/bin/ffprobe
-          curl -fsSL -o tools/bin/yt-dlp https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux
-          chmod +x tools/bin/yt-dlp
-          tools/bin/yt-dlp --version
 
-      - name: Prepara Whisper (Python)
+      - name: Prepara Whisper e yt-dlp (Python)
         run: |
           python3 -m venv tools/venv
           tools/venv/bin/python -m pip install --upgrade pip --quiet
-          tools/venv/bin/python -m pip install "faster-whisper==1.2.1" --quiet
+          tools/venv/bin/python -m pip install --quiet "faster-whisper==1.2.1" "yt-dlp==2026.12.12" "bgutil-ytdlp-pot-provider==2.0.2"
+          printf '#!/bin/sh\nexec "%s/tools/venv/bin/yt-dlp" "$@"\n' "$PWD" > tools/bin/yt-dlp
+          chmod +x tools/bin/yt-dlp
+          tools/bin/yt-dlp --version
+
+      - name: Avvia generatore token YouTube
+        run: |
+          docker run -d --name bgutil-provider --init -p 127.0.0.1:4416:4416 brainicism/bgutil-ytdlp-pot-provider
+          sleep 3
+          docker ps --filter name=bgutil-provider --format "{{.Image}} {{.Status}}"
 
       - name: Cache modello Whisper
         uses: actions/cache@v4
