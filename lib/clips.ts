@@ -1034,7 +1034,7 @@ async function processJob(id: string): Promise<void> {
         "--newline",
         ...ytdlpExtraArgs(),
         "-f",
-        "bv*[height<=1080][protocol=https]+ba[protocol=https]/b[height<=1080][protocol=https]/bv*[height<=1080]+ba/b",
+        "bv*[height<=1080][protocol=https]+ba[protocol=https]/bv*[height<=1080][protocol=sabr]+ba[protocol=sabr]/b[height<=1080][protocol=https]/b[protocol=https]/b",
         "--merge-output-format",
         "mp4",
         "-o",
