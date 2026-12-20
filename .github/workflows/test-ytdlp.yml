@@ -24,6 +24,7 @@ jobs:
         env:
           URL: ${{ inputs.url }}
         run: |
+          set +e
           for CLIENT in default android_vr tv ios mweb web_safari web_embedded tv_simply; do
             echo "=== client: $CLIENT ==="
             if [ "$CLIENT" = "default" ]; then
