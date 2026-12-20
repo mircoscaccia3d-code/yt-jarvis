@@ -1,0 +1,104 @@
+name: Agente YT Jarvis
+
+on:
+  schedule:
+    # Ogni giorno alle 08:00 UTC (circa 09:00 in Italia).
+    - cron: "0 8 * * *"
+  workflow_dispatch:
+    inputs:
+      canali:
+        description: "Canali da seguire, separati da virgola (es. @canale1, @canale2). Facoltativo."
+        required: false
+        default: ""
+        type: string
+      niche:
+        description: "Nicchia da cui prendere i video più visti (vuoto = quella salvata, default anime edit)."
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: agente-yt-jarvis
+  cancel-in-progress: false
+
+jobs:
+  agente:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Scarica il codice
+        uses: actions/checkout@v5
+
+      - name: Installa Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "26"
+          cache: npm
+
+      - name: Installa ffmpeg e Python
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg python3-venv
+
+      - name: Prepara ffmpeg e yt-dlp
+        run: |
+          mkdir -p tools/bin tools/models
+          ln -sf "$(command -v ffmpeg)" tools/bin/ffmpeg
+          ln -sf "$(command -v ffprobe)" tools/bin/ffprobe
+          curl -fsSL -o tools/bin/yt-dlp https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux
+          chmod +x tools/bin/yt-dlp
+          tools/bin/yt-dlp --version
+
+      - name: Prepara Whisper (Python)
+        run: |
+          python3 -m venv tools/venv
+          tools/venv/bin/python -m pip install --upgrade pip --quiet
+          tools/venv/bin/python -m pip install "faster-whisper==1.2.1" --quiet
+
+      - name: Cache modello Whisper
+        uses: actions/cache@v4
+        with:
+          path: tools/models
+          key: whisper-small-v1
+
+      - name: Installa dipendenze Node
+        run: npm ci --no-audit --no-fund
+
+      - name: Compila agente
+        run: npx tsc -p tsconfig.agent.json
+
+      - name: Esegui agente
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_BASE_URL: ${{ secrets.OPENAI_BASE_URL }}
+          OPENAI_MODEL: ${{ secrets.OPENAI_MODEL }}
+          PIXAZO_API_KEY: ${{ secrets.PIXAZO_API_KEY }}
+          TIKTOK_REDIRECT_URI: ${{ secrets.TIKTOK_REDIRECT_URI }}
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+          EDITOR_AI: cloud
+          AGENT_NICHE: ${{ inputs.niche || vars.AGENT_NICHE || 'anime edit' }}
+          AGENT_VIDEOS_PER_RUN: ${{ vars.AGENT_VIDEOS_PER_RUN || '1' }}
+          AGENT_PRIVACY: ${{ vars.AGENT_PRIVACY || 'public' }}
+          AGENT_PUBLISH_TOP: ${{ vars.AGENT_PUBLISH_TOP || '1' }}
+          AGENT_ADD_CHANNELS: ${{ inputs.canali }}
+        run: node .agent-build/scripts/agent.js
+
+      - name: Salva lo stato nel repository
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/channels.json data/jobs.json data/published.json data/agent.json
+          if git diff --cached --quiet; then
+            echo "Nessuna modifica di stato."
+            exit 0
+          fi
+          git commit -m "Aggiorna stato agente [skip ci]"
+          git pull --rebase origin main
+          git push origin main
