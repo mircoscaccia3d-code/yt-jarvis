@@ -31,6 +31,8 @@ export async function uploadYouTubeVideo(input: {
       description: input.description,
       tags: input.tags,
       categoryId: "22",
+      defaultLanguage: "it",
+      defaultAudioLanguage: "it",
     },
     status: {
       privacyStatus: input.privacyStatus,

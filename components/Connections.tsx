@@ -93,8 +93,8 @@ export default function Connections({
             </div>
             {yt?.connected ? (
               <p className="muted">
-                Canale: <strong>{yt.name ?? "collegato"}</strong>. Puoi caricare video dalla
-                scheda Pubblica.
+                Canale: <strong>{yt.name ?? "collegato"}</strong>. L&apos;agente pubblica gli edit
+                sul tuo canale.
               </p>
             ) : (
               <p className="muted">

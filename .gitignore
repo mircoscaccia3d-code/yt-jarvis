@@ -22,4 +22,5 @@ data/*
 !data/published.json
 !data/agent.json
 .agent-build/
+agente.log
 .cloud-attachments/

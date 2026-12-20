@@ -2918,3 +2918,76 @@ input[type="time"] {
   }
 }
 
+
+/* Report del tuo canale e video caricati */
+.my-channel {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.my-channel-avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: linear-gradient(140deg, #2b1c4d, #43122a);
+  flex-shrink: 0;
+}
+
+.my-channel-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.video-made {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.video-made .thumb {
+  width: 150px;
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+}
+
+.video-made-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.video-made-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.video-made-title {
+  font-size: 15px;
+}
+
+.video-made-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+@media (max-width: 640px) {
+  .video-made {
+    grid-template-columns: 1fr;
+  }
+
+  .video-made .thumb {
+    width: 100%;
+  }
+}

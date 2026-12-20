@@ -17,10 +17,12 @@ export default function ReportView({
   report,
   status,
   onNeedsConnections,
+  eyebrow = "Report della scansione",
 }: {
   report: ScanReport;
   status: SocialStatus | null;
   onNeedsConnections: () => void;
+  eyebrow?: string;
 }) {
   const [aiText, setAiText] = useState<string | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
@@ -70,7 +72,7 @@ export default function ReportView({
     <div className="stack">
       <section className="card report-top">
         <div>
-          <span className="eyebrow">Report della scansione</span>
+          <span className="eyebrow">{eyebrow}</span>
           <h1>{report.niche}</h1>
           <p className="muted small">
             {report.totalVideos} video · {dateIt(report.createdAt)}

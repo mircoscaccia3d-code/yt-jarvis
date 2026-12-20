@@ -1,15 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import ClipStudio from "@/components/ClipStudio";
 import Connections from "@/components/Connections";
-import Publish from "@/components/Publish";
-import Scanner from "@/components/Scanner";
+import ReportHub from "@/components/ReportHub";
+import VideosMade from "@/components/VideosMade";
 import type { ScanReport, SocialStatus } from "@/lib/types";
 
 const REPORT_KEY = "jarvis.scan.v1";
 
-type Tab = "scan" | "clip" | "publish" | "connections";
+type Tab = "report" | "video" | "connections";
 
 const REASONS: Record<string, string> = {
   setup: "Manca la configurazione. Apri le istruzioni in Collegamenti.",
@@ -20,7 +19,7 @@ const REASONS: Record<string, string> = {
 };
 
 export default function Page() {
-  const [tab, setTab] = useState<Tab>("scan");
+  const [tab, setTab] = useState<Tab>("report");
   const [status, setStatus] = useState<SocialStatus | null>(null);
   const [report, setReport] = useState<ScanReport | null>(null);
   const [notice, setNotice] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
@@ -36,7 +35,7 @@ export default function Page() {
 
     const params = new URLSearchParams(window.location.search);
     if (params.get("tab") === "collegamenti") setTab("connections");
-    if (params.get("tab") === "clip") setTab("clip");
+    if (params.get("tab") === "video") setTab("video");
 
     const social = params.get("social");
     const result = params.get("result");
@@ -90,38 +89,31 @@ export default function Page() {
             </span>
             <div>
               <strong>JARVIS YT</strong>
-              <span>scansione della nicchia</span>
+              <span>l&apos;agente del tuo canale</span>
             </div>
           </div>
 
           <nav className="tabs" aria-label="Sezioni">
             <button
               type="button"
-              className={tab === "scan" ? "tab on" : "tab"}
-              onClick={() => setTab("scan")}
+              className={tab === "report" ? "tab on" : "tab"}
+              onClick={() => setTab("report")}
             >
-              <em>01</em> Scansione
+              <em>01</em> Report
             </button>
             <button
               type="button"
-              className={tab === "clip" ? "tab on" : "tab"}
-              onClick={() => setTab("clip")}
+              className={tab === "video" ? "tab on" : "tab"}
+              onClick={() => setTab("video")}
             >
-              <em>02</em> Edit
-            </button>
-            <button
-              type="button"
-              className={tab === "publish" ? "tab on" : "tab"}
-              onClick={() => setTab("publish")}
-            >
-              <em>03</em> Pubblica
+              <em>02</em> Video
             </button>
             <button
               type="button"
               className={tab === "connections" ? "tab on" : "tab"}
               onClick={() => setTab("connections")}
             >
-              <em>04</em> Collegamenti
+              <em>03</em> Collegamenti
             </button>
           </nav>
         </div>
@@ -138,17 +130,15 @@ export default function Page() {
           <div className="card placeholder">
             <div className="spinner" />
           </div>
-        ) : tab === "scan" ? (
-          <Scanner
+        ) : tab === "report" ? (
+          <ReportHub
             status={status}
             report={report}
             onReport={saveReport}
             onNeedsConnections={() => setTab("connections")}
           />
-        ) : tab === "clip" ? (
-          <ClipStudio status={status} />
-        ) : tab === "publish" ? (
-          <Publish status={status} onNeedsConnections={() => setTab("connections")} />
+        ) : tab === "video" ? (
+          <VideosMade />
         ) : (
           <Connections status={status} onRefresh={refreshStatus} />
         )}
@@ -157,7 +147,7 @@ export default function Page() {
       <footer className="footer">
         <span>JARVIS YT</span>
         <span className="muted tiny">
-          Le chiavi restano sul tuo computer. Il report resta nel browser.
+          Le chiavi restano sul tuo computer. L&apos;agente lavora da solo ogni giorno.
         </span>
       </footer>
     </div>
