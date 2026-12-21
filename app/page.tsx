@@ -149,6 +149,15 @@ export default function Page() {
         <span className="muted tiny">
           Le chiavi restano sul tuo computer. L&apos;agente lavora da solo ogni giorno.
         </span>
+        <span className="muted tiny">
+          <a href="https://mircoscaccia3d-code.github.io/yt-jarvis/privacy.html" target="_blank" rel="noreferrer">
+            Privacy Policy
+          </a>
+          {" · "}
+          <a href="https://mircoscaccia3d-code.github.io/yt-jarvis/terms.html" target="_blank" rel="noreferrer">
+            Termini di servizio
+          </a>
+        </span>
       </footer>
     </div>
   );
