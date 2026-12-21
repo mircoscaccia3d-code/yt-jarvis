@@ -138,7 +138,7 @@ export default function Page() {
             onNeedsConnections={() => setTab("connections")}
           />
         ) : tab === "video" ? (
-          <VideosMade />
+          <VideosMade tiktokConnected={Boolean(status?.tiktok.connected)} />
         ) : (
           <Connections status={status} onRefresh={refreshStatus} />
         )}

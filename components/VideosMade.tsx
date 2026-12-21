@@ -21,6 +21,7 @@ type MadeVideo = {
   durationSec?: number | null;
   sourceTitle?: string | null;
   sourceUrl?: string | null;
+  tiktok?: { status: string; publishId?: string; privacy?: string; error?: string };
 };
 
 function when(iso: string | null): string {
@@ -36,11 +37,39 @@ function when(iso: string | null): string {
   });
 }
 
-export default function VideosMade() {
+export default function VideosMade({ tiktokConnected = false }: { tiktokConnected?: boolean }) {
   const [entries, setEntries] = useState<MadeVideo[]>([]);
   const [lastRunAt, setLastRunAt] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [sending, setSending] = useState<string | null>(null);
+  const [ttNotice, setTtNotice] = useState<{ key: string; kind: "ok" | "error"; text: string } | null>(
+    null,
+  );
+
+  async function sendToTikTok(key: string) {
+    setSending(key);
+    setTtNotice(null);
+    try {
+      const res = await fetch("/api/videos/tiktok", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ key }),
+      });
+      const data = (await res.json()) as { error?: string; message?: string };
+      if (!res.ok) throw new Error(data.error ?? "Invio su TikTok non riuscito.");
+      setTtNotice({ key, kind: "ok", text: data.message ?? "Inviato su TikTok." });
+      await load();
+    } catch (caught) {
+      setTtNotice({
+        key,
+        kind: "error",
+        text: caught instanceof Error ? caught.message : "Invio su TikTok non riuscito.",
+      });
+    } finally {
+      setSending(null);
+    }
+  }
 
   async function load() {
     setLoading(true);
@@ -144,6 +173,26 @@ export default function VideosMade() {
                     </div>
                   )}
                   {entry.error && <div className="notice notice-error">{entry.error}</div>}
+                  {entry.tiktok &&
+                    (entry.tiktok.status === "error" ? (
+                      <div className="notice notice-error">
+                        TikTok: {entry.tiktok.error ?? "invio non riuscito."}
+                      </div>
+                    ) : (
+                      <span className="muted tiny">
+                        TikTok: inviato
+                        {entry.tiktok.privacy === "SELF_ONLY" ? " (privato)" : ""}
+                      </span>
+                    ))}
+                  {ttNotice?.key === entry.key && (
+                    <div
+                      className={
+                        ttNotice.kind === "error" ? "notice notice-error" : "notice notice-ok"
+                      }
+                    >
+                      {ttNotice.text}
+                    </div>
+                  )}
                   <div className="video-made-actions">
                     {entry.url && (
                       <a
@@ -155,6 +204,19 @@ export default function VideosMade() {
                         Apri su YouTube
                       </a>
                     )}
+                    {tiktokConnected &&
+                      entry.status === "published" &&
+                      entry.tiktok?.status !== "PUBLISH_COMPLETE" &&
+                      entry.tiktok?.status !== "PUBLISH_IN_PROGRESS" && (
+                        <button
+                          type="button"
+                          className="btn btn-small btn-ghost"
+                          disabled={sending === entry.key}
+                          onClick={() => void sendToTikTok(entry.key)}
+                        >
+                          {sending === entry.key ? "Invio su TikTok…" : "Pubblica su TikTok"}
+                        </button>
+                      )}
                     {entry.sourceUrl && (
                       <a
                         className="btn btn-small btn-ghost"
