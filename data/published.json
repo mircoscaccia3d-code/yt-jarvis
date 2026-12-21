@@ -21,6 +21,17 @@
       "videoId": "WWBRPZy1D6s",
       "url": "https://youtu.be/WWBRPZy1D6s",
       "privacy": "public"
+    },
+    {
+      "key": "0ce363c300:clip-1.mp4",
+      "status": "published",
+      "jobId": "0ce363c300",
+      "clipIndex": 1,
+      "title": "La Furia di Thorfinn",
+      "at": "2026-12-21T11:55:56.920Z",
+      "videoId": "ae4FM08bERY",
+      "url": "https://youtu.be/ae4FM08bERY",
+      "privacy": "public"
     }
   ]
 }

@@ -1,6 +1,53 @@
 {
   "jobs": [
     {
+      "id": "0ce363c300",
+      "sourceType": "youtube",
+      "sourceUrl": "https://www.youtube.com/watch?v=ueYtYAqHjFU",
+      "fileName": null,
+      "videoId": "ueYtYAqHjFU",
+      "title": "\"Older Brother Edit\" - Vinland Saga Thorfinn #edit #shorts #viral #trending #anime",
+      "channel": "CorrupSNn",
+      "thumbnail": "https://i.ytimg.com/vi/ueYtYAqHjFU/hq720_2.jpg?sqp=-oaymwEoCIAKENAF8quKqQMcGADwAQH4AbYIgALyDooCDAgAEAEYZSBWKEUwDw==&rs=AOn4CLCiwk0t-JL8Em_6sf3oTMWSGddGAg",
+      "durationSec": 23,
+      "anime": "Vinland Saga",
+      "episode": null,
+      "includeSubtitles": false,
+      "requestedClips": 3,
+      "status": "done",
+      "step": "Fatto. Gli edit sono pronti.",
+      "progress": 100,
+      "error": null,
+      "clips": [
+        {
+          "index": 1,
+          "title": "La Furia di Thorfinn",
+          "hook": "Il peso del passato non si cancella mai...",
+          "caption": "L'evoluzione di Thorfinn racchiusa in pochi secondi di pura intensità. Guarda fino alla fine!",
+          "hashtags": [
+            "vinlandsaga",
+            "thorfinn",
+            "animeedit",
+            "animetiktok",
+            "otaku"
+          ],
+          "start": 7,
+          "end": 21,
+          "importance": 75,
+          "reason": "Ottimo ritmo visivo con 9 cambi di scena e una forza di 60, ideale per un edit d'impatto.",
+          "anime": "Vinland Saga",
+          "episode": null,
+          "file": "clip-1.mp4",
+          "url": "/api/clips/0ce363c300/file/clip-1.mp4",
+          "durationSec": 14
+        }
+      ],
+      "transcriptSource": null,
+      "createdAt": "2026-12-21T11:52:58.039Z",
+      "updatedAt": "2026-12-21T11:55:56.025Z",
+      "channelId": null
+    },
+    {
       "id": "cc2bcc62e4",
       "sourceType": "youtube",
       "sourceUrl": "https://www.youtube.com/watch?v=ErBpk4A8lo4",

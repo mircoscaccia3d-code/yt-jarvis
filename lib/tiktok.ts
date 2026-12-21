@@ -1,5 +1,6 @@
 import { promises as fs } from "fs";
 import path from "path";
+import { createHash, randomBytes } from "crypto";
 import type { SocialVideo } from "./types";
 import { hashtags } from "./report";
 
@@ -40,15 +41,24 @@ export function tiktokRedirect(request: Request): string {
   return `${proto}://${host}/api/tiktok/callback`;
 }
 
-export function tiktokAuthUrl(redirect: string, state: string): string {
+export function tiktokAuthUrl(redirect: string, state: string, codeChallenge: string): string {
   const params = new URLSearchParams({
     client_key: credentials().key,
     scope: "user.info.basic,video.list,video.publish",
     response_type: "code",
     redirect_uri: redirect,
     state,
+    code_challenge: codeChallenge,
+    code_challenge_method: "S256",
   });
   return `${AUTH_URL}?${params.toString()}`;
+}
+
+// Flusso Login Kit "Desktop": PKCE obbligatorio, code_challenge = SHA256 esadecimale del verifier.
+export function createPkcePair(): { verifier: string; challenge: string } {
+  const verifier = randomBytes(48).toString("base64url");
+  const challenge = createHash("sha256").update(verifier).digest("hex");
+  return { verifier, challenge };
 }
 
 export async function readTikTokTokens(): Promise<TikTokTokens | null> {
@@ -68,21 +78,21 @@ export async function clearTikTokTokens(): Promise<void> {
   await fs.rm(TOKEN_FILE, { force: true });
 }
 
-export async function saveOAuthState(state: string): Promise<void> {
+export async function saveOAuthState(state: string, verifier: string): Promise<void> {
   await fs.writeFile(
     STATE_FILE,
-    JSON.stringify({ state, createdAt: Date.now() }),
+    JSON.stringify({ state, verifier, createdAt: Date.now() }),
     { mode: 0o600 },
   );
 }
 
-export async function readOAuthState(): Promise<string | null> {
+export async function readOAuthState(): Promise<{ state: string; verifier: string } | null> {
   try {
     const raw = await fs.readFile(STATE_FILE, "utf8");
-    const data = JSON.parse(raw) as { state?: string; createdAt?: number };
-    if (!data.state) return null;
+    const data = JSON.parse(raw) as { state?: string; verifier?: string; createdAt?: number };
+    if (!data.state || !data.verifier) return null;
     if (Date.now() - Number(data.createdAt ?? 0) > 10 * 60 * 1000) return null;
-    return data.state;
+    return { state: data.state, verifier: data.verifier };
   } catch {
     return null;
   }
@@ -133,7 +143,11 @@ async function profile(accessToken: string): Promise<{ display_name?: string }> 
   return data.data?.user ?? {};
 }
 
-export async function exchangeTikTokCode(code: string, redirect: string): Promise<TikTokTokens> {
+export async function exchangeTikTokCode(
+  code: string,
+  redirect: string,
+  codeVerifier: string,
+): Promise<TikTokTokens> {
   const { key, secret } = credentials();
   const data = await tokenRequest(
     new URLSearchParams({
@@ -142,6 +156,7 @@ export async function exchangeTikTokCode(code: string, redirect: string): Promis
       code,
       grant_type: "authorization_code",
       redirect_uri: redirect,
+      code_verifier: codeVerifier,
     }),
   );
   if (!data.access_token || !data.open_id) {
@@ -272,7 +287,7 @@ type TikTokError = { code?: string; message?: string };
 export async function publishTikTokVideo(
   file: File,
   caption: string,
-): Promise<{ publishId: string; status: string; failReason?: string }> {
+): Promise<{ publishId: string; status: string; privacy: string; failReason?: string }> {
   if (file.size <= 0) throw new Error("Il file video è vuoto.");
   const token = await tiktokAccessToken();
   const headers = {
@@ -296,7 +311,16 @@ export async function publishTikTokVideo(
   }
 
   const options = creator.data?.privacy_level_options ?? [];
-  const privacy = options.includes("SELF_ONLY") ? "SELF_ONLY" : options[0] ?? "SELF_ONLY";
+  // Privacy per TikTok: usa TIKTOK_PRIVACY_LEVEL se permessa dall'account, altrimenti
+  // pubblico se l'app e' approvata da TikTok, altrimenti privato (unica scelta senza approvazione).
+  const wanted = process.env.TIKTOK_PRIVACY_LEVEL?.trim().toUpperCase();
+  const privacy = wanted && options.includes(wanted)
+    ? wanted
+    : options.includes("PUBLIC_TO_EVERYONE")
+      ? "PUBLIC_TO_EVERYONE"
+      : options.includes("SELF_ONLY")
+        ? "SELF_ONLY"
+        : options[0] ?? "SELF_ONLY";
 
   const chunkSize = file.size <= 64_000_000 ? file.size : 10_000_000;
   const totalChunks = Math.max(1, Math.ceil(file.size / chunkSize));
@@ -374,5 +398,5 @@ export async function publishTikTokVideo(
     if (status === "PUBLISH_COMPLETE" || status === "FAILED") break;
   }
 
-  return { publishId: init.data.publish_id, status, failReason };
+  return { publishId: init.data.publish_id, status, privacy, failReason };
 }

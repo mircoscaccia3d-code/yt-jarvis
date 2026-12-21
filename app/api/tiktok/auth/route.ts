@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { randomBytes } from "crypto";
 import {
+  createPkcePair,
   saveOAuthState,
   tiktokAuthUrl,
   tiktokConfigured,
@@ -15,6 +16,7 @@ export async function GET(request: Request) {
   }
 
   const state = randomBytes(24).toString("hex");
-  await saveOAuthState(state);
-  return NextResponse.redirect(tiktokAuthUrl(tiktokRedirect(request), state));
+  const { verifier, challenge } = createPkcePair();
+  await saveOAuthState(state, verifier);
+  return NextResponse.redirect(tiktokAuthUrl(tiktokRedirect(request), state, challenge));
 }

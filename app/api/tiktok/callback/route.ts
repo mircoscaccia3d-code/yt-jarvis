@@ -23,14 +23,14 @@ export async function GET(request: NextRequest) {
   if (url.searchParams.get("error")) return fail("denied");
 
   const state = url.searchParams.get("state");
-  const savedState = await readOAuthState();
-  if (!state || !savedState || state !== savedState) return fail("state");
+  const saved = await readOAuthState();
+  if (!state || !saved || state !== saved.state) return fail("state");
 
   const code = url.searchParams.get("code");
   if (!code) return fail("missing");
 
   try {
-    const tokens = await exchangeTikTokCode(code, tiktokRedirect(request));
+    const tokens = await exchangeTikTokCode(code, tiktokRedirect(request), saved.verifier);
     await saveTikTokTokens(tokens);
     await clearOAuthState();
     const response = NextResponse.redirect(

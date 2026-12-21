@@ -1,4 +1,5 @@
 ' Avvia JARVIS YT in background su http://127.0.0.1:3000 e apre il browser quando e' pronto
+' Usa solo Node.js e i file dentro la chiavetta (cartella dello script), non quelli del computer
 Set shell = CreateObject("WScript.Shell")
 Set fso = CreateObject("Scripting.FileSystemObject")
 project = fso.GetParentFolderName(WScript.ScriptFullName)
@@ -20,7 +21,8 @@ End Function
 ' Se il sito e' gia' acceso non avvio un secondo server: apro solo il browser.
 If Not SiteReady() Then
     shell.CurrentDirectory = project
-    shell.Run "cmd /c npm run start -- -H 127.0.0.1 -p 3000 >> """ & project & "\jarvis.log"" 2>&1", 0, False
+    ' Avvio Next direttamente con il Node della chiavetta (niente npm, che userebbe il Node del computer)
+    shell.Run "cmd /c tools\node\node.exe node_modules\next\dist\bin\next start -H 127.0.0.1 -p 3000 >> jarvis.log 2>&1", 0, False
 
     ' Aspetta che il sito risponda (max 90 secondi)
     For i = 1 To 90

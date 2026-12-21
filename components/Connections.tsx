@@ -144,7 +144,8 @@ export default function Connections({
             </div>
             {tt?.connected ? (
               <p className="muted">
-                Account: <strong>{tt.name ?? "collegato"}</strong>. Leggo e pubblico i tuoi video.
+                Account: <strong>{tt.name ?? "collegato"}</strong>. Leggo i tuoi video e li pubblico;
+                l&apos;agente pubblica anche gli edit su TikTok.
               </p>
             ) : (
               <p className="muted">
@@ -227,21 +228,20 @@ export default function Connections({
                     .
                   </li>
                   <li>
-                    Aggiungi Login Kit, Display API e Content Posting API (Direct Post). Redirect URI:
+                    Aggiungi i prodotti Login Kit (scegli <strong>Desktop</strong>), Display API e
+                    Content Posting API (Direct Post). Redirect URI:
                     <span className="redirect">
                       {status?.tiktok.redirect ?? `${origin}/api/tiktok/callback`}
                     </span>
-                    TikTok vuole un indirizzo <code>https</code> vero, non localhost.
                   </li>
                   <li>
                     Chiedi i permessi <code>user.info.basic</code>, <code>video.list</code> e{" "}
                     <code>video.publish</code>.
                   </li>
                   <li>
-                    Scrivi in <code>.env.local</code>: <code>TIKTOK_CLIENT_KEY</code> e{" "}
-                    <code>TIKTOK_CLIENT_SECRET</code>.
+                    Incolla Client Key e Client Secret nel modulo qui sopra (vanno in{" "}
+                    <code>.env.local</code>) e premi “Collega TikTok”.
                   </li>
-                  <li>Riavvia il sito e premi “Collega TikTok”.</li>
                 </ol>
               </details>
             )}
@@ -251,7 +251,9 @@ export default function Connections({
         <p className="muted tiny connections-note">
           TikTok non permette di leggere i contenuti di altri account con i permessi normali. Per
           questo la scansione TikTok usa i tuoi video. Finché TikTok non approva l’app, i video
-          escono privati e l’account deve essere privato.
+          escono privati e l’account deve essere privato. Dopo l’approvazione i video escono
+          pubblici da soli (puoi forzare la scelta con <code>TIKTOK_PRIVACY_LEVEL</code> in{" "}
+          <code>.env.local</code>).
         </p>
       </section>
 

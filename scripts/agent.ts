@@ -14,6 +14,7 @@ import type { Clip, ClipJob } from "../lib/clip-types";
 import { CLIPS_DIR, DATA_DIR, readJson, writeJson } from "../lib/store";
 import { readTokens } from "../lib/youtube-auth";
 import { uploadYouTubeVideo, type YouTubePrivacy } from "../lib/youtube-upload";
+import { publishTikTokVideo, readTikTokTokens, tiktokConfigured } from "../lib/tiktok";
 import { searchVideos } from "../lib/youtube";
 
 const PUBLISHED_FILE = path.join(DATA_DIR, "published.json");
@@ -29,6 +30,7 @@ type PublishedEntry = {
   url?: string;
   privacy?: string;
   error?: string;
+  tiktok?: { status: string; publishId?: string; privacy?: string; error?: string };
   at: string;
 };
 
@@ -73,6 +75,8 @@ function reportConfig(): void {
     "OPENAI_API_KEY",
     "OPENAI_BASE_URL",
     "OPENAI_MODEL",
+    "TIKTOK_CLIENT_KEY",
+    "TIKTOK_CLIENT_SECRET",
   ];
   const present = names.filter((name) => Boolean(process.env[name]?.trim()));
   const missing = names.filter((name) => !process.env[name]?.trim());
@@ -126,12 +130,21 @@ function nicheVideosPerRun(): number {
   return Number.isFinite(n) ? Math.min(3, Math.max(0, n)) : 1;
 }
 
-function clipMeta(clip: Clip): { title: string; description: string; tags: string[] } {
+function clipMeta(clip: Clip): {
+  title: string;
+  description: string;
+  tags: string[];
+  tiktokCaption: string;
+} {
   const hashtags = clip.hashtags.length > 0 ? clip.hashtags : ["anime", "animeedit"];
   const tagLine = hashtags.map((tag) => `#${tag}`).join(" ");
   const description = [clip.caption, tagLine, "#Shorts"].filter(Boolean).join("\n\n").slice(0, 5000);
   const tags = [...new Set([...hashtags, "Shorts"])].slice(0, 30);
-  return { title: clip.title.slice(0, 100), description, tags };
+  const tiktokCaption = [clip.title, clip.caption, tagLine]
+    .filter(Boolean)
+    .join("\n\n")
+    .slice(0, 2200);
+  return { title: clip.title.slice(0, 100), description, tags, tiktokCaption };
 }
 
 async function main(): Promise<void> {
@@ -267,6 +280,8 @@ async function main(): Promise<void> {
     }
   }
   log(`Edit da pubblicare: ${queue.length}.`);
+  const tiktokReady = tiktokConfigured() && Boolean(await readTikTokTokens());
+  if (!tiktokReady) log("TikTok non collegato o senza chiavi: pubblico solo su YouTube.");
 
   for (const { job, clip } of queue) {
     const key = `${job.id}:${clip.file}`;
@@ -290,8 +305,18 @@ async function main(): Promise<void> {
       continue;
     }
     const meta = clipMeta(clip);
+    let bytes: Uint8Array<ArrayBuffer>;
     try {
-      const bytes = new Uint8Array(await fs.readFile(filePath));
+      bytes = new Uint8Array(await fs.readFile(filePath));
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      entries.push({ ...base, status: "error", error: message.slice(0, 300) });
+      seen.add(key);
+      log(`Edit ${clip.index} "${clip.title}": file non leggibile (${message}), salto.`);
+      await writeJson(PUBLISHED_FILE, { entries });
+      continue;
+    }
+    try {
       const uploaded = await uploadYouTubeVideo({
         bytes,
         mimeType: "video/mp4",
@@ -314,6 +339,30 @@ async function main(): Promise<void> {
       entries.push({ ...base, status: "error", error: message.slice(0, 300) });
       seen.add(key);
       log(`Pubblicazione non riuscita per "${meta.title}": ${message}`);
+    }
+
+    // Pubblicazione anche su TikTok, se l'account e' collegato nel sito.
+    if (tiktokReady) {
+      try {
+        const file = new File([bytes], path.basename(filePath), { type: "video/mp4" });
+        const tt = await publishTikTokVideo(file, meta.tiktokCaption);
+        const last = entries[entries.length - 1];
+        if (last && last.key === key) {
+          last.tiktok = { status: tt.status, publishId: tt.publishId, privacy: tt.privacy };
+        }
+        if (tt.status === "FAILED") {
+          log(`TikTok non riuscito per "${meta.title}": ${tt.failReason ?? "motivo sconosciuto"}.`);
+        } else {
+          log(
+            `TikTok: "${meta.title}" inviato (${tt.status}, ${tt.privacy === "PUBLIC_TO_EVERYONE" ? "pubblico" : tt.privacy === "SELF_ONLY" ? "privato fino all'approvazione TikTok" : tt.privacy}).`,
+          );
+        }
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        const last = entries[entries.length - 1];
+        if (last && last.key === key) last.tiktok = { status: "error", error: message.slice(0, 300) };
+        log(`TikTok non riuscito per "${meta.title}": ${message}`);
+      }
     }
     await writeJson(PUBLISHED_FILE, { entries });
   }
