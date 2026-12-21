@@ -41,10 +41,18 @@ export function tiktokRedirect(request: Request): string {
   return `${proto}://${host}/api/tiktok/callback`;
 }
 
+// Permessi chiesti a TikTok. video.list c'e' solo se TIKTOK_SCOPES lo include:
+// senza Display API approvata TikTok rifiuta il permesso e il login non parte.
+function tiktokScopes(): string {
+  const custom = process.env.TIKTOK_SCOPES?.trim();
+  if (custom) return custom;
+  return "user.info.basic,video.publish";
+}
+
 export function tiktokAuthUrl(redirect: string, state: string, codeChallenge: string): string {
   const params = new URLSearchParams({
     client_key: credentials().key,
-    scope: "user.info.basic,video.list,video.publish",
+    scope: tiktokScopes(),
     response_type: "code",
     redirect_uri: redirect,
     state,
