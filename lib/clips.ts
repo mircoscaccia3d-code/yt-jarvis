@@ -1040,16 +1040,6 @@ async function processJob(id: string): Promise<void> {
         "-o",
         "source.%(ext)s",
       ];
-      if (subLang) {
-        args.push(
-          "--write-subs",
-          "--write-auto-subs",
-          "--sub-langs",
-          subLang,
-          "--sub-format",
-          "json3/vtt/best",
-        );
-      }
       args.push(job.sourceUrl);
 
       await run(YTDLP, args, {
@@ -1070,6 +1060,34 @@ async function processJob(id: string): Promise<void> {
           }
         },
       });
+
+      // I sottotitoli di YouTube sono un extra: se YouTube limita le richieste
+      // (errore 429) l'edit si fa lo stesso, con Whisper che trascrive l'audio.
+      if (subLang) {
+        try {
+          await run(
+            YTDLP,
+            [
+              "--no-playlist",
+              "--no-warnings",
+              "--skip-download",
+              ...ytdlpExtraArgs(),
+              "--write-subs",
+              "--write-auto-subs",
+              "--sub-langs",
+              subLang,
+              "--sub-format",
+              "json3/vtt/best",
+              "-o",
+              "source.%(ext)s",
+              job.sourceUrl,
+            ],
+            { cwd: work, timeoutMs: 2 * 60 * 1000 },
+          );
+        } catch {
+          // Nessun sottotitolo scaricato: si continua con Whisper.
+        }
+      }
 
       const downloadFiles = await fs.readdir(work);
       const videoName =
