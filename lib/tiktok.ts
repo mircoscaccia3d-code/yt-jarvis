@@ -333,32 +333,46 @@ export async function publishTikTokVideo(
   const chunkSize = file.size <= 64_000_000 ? file.size : 10_000_000;
   const totalChunks = Math.max(1, Math.ceil(file.size / chunkSize));
 
-  const initRes = await fetch(`${API}/post/publish/video/init/`, {
-    method: "POST",
-    headers,
-    body: JSON.stringify({
-      post_info: {
-        title: caption.slice(0, 2200),
-        privacy_level: privacy,
-        disable_duet: false,
-        disable_comment: false,
-        disable_stitch: false,
-      },
-      source_info: {
-        source: "FILE_UPLOAD",
-        video_size: file.size,
-        chunk_size: chunkSize,
-        total_chunk_count: totalChunks,
-      },
-    }),
-    cache: "no-store",
-  });
-  const init = (await initRes.json()) as {
-    data?: { publish_id?: string; upload_url?: string };
-    error?: TikTokError;
-  };
-  if (!initRes.ok || (init.error?.code && init.error.code !== "ok")) {
-    throw new Error(init.error?.message || "TikTok non ha avviato il caricamento.");
+  // Un'app non ancora approvata da TikTok puo' pubblicare solo in privato (SELF_ONLY).
+  // Se TikTok rifiuta la privacy scelta, si riprova in privato.
+  const tryPrivacies =
+    privacy !== "SELF_ONLY" && options.includes("SELF_ONLY")
+      ? [privacy, "SELF_ONLY"]
+      : [privacy];
+  let chosenPrivacy = privacy;
+  let init: { data?: { publish_id?: string; upload_url?: string }; error?: TikTokError } = {};
+  for (const candidate of tryPrivacies) {
+    const initRes = await fetch(`${API}/post/publish/video/init/`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        post_info: {
+          title: caption.slice(0, 2200),
+          privacy_level: candidate,
+          disable_duet: false,
+          disable_comment: false,
+          disable_stitch: false,
+        },
+        source_info: {
+          source: "FILE_UPLOAD",
+          video_size: file.size,
+          chunk_size: chunkSize,
+          total_chunk_count: totalChunks,
+        },
+      }),
+      cache: "no-store",
+    });
+    init = (await initRes.json()) as typeof init;
+    chosenPrivacy = candidate;
+    if (initRes.ok && (!init.error?.code || init.error.code === "ok")) break;
+    if (candidate === tryPrivacies[tryPrivacies.length - 1]) {
+      if (init.error?.code === "unaudited_client_can_only_post_to_private_accounts") {
+        throw new Error(
+          "TikTok accetta invii solo da account privati finché l'app non è approvata. Metti il profilo TikTok su Privato e riprova.",
+        );
+      }
+      throw new Error(init.error?.message || "TikTok non ha avviato il caricamento.");
+    }
   }
   if (!init.data?.publish_id || !init.data.upload_url) {
     throw new Error("TikTok non ha restituito l’indirizzo di caricamento.");
@@ -406,5 +420,5 @@ export async function publishTikTokVideo(
     if (status === "PUBLISH_COMPLETE" || status === "FAILED") break;
   }
 
-  return { publishId: init.data.publish_id, status, privacy, failReason };
+  return { publishId: init.data.publish_id, status, privacy: chosenPrivacy, failReason };
 }
