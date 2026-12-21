@@ -10,6 +10,17 @@
       "videoId": "z3cNWeCqoX4",
       "url": "https://youtu.be/z3cNWeCqoX4",
       "privacy": "public"
+    },
+    {
+      "key": "cc2bcc62e4:clip-1.mp4",
+      "status": "published",
+      "jobId": "cc2bcc62e4",
+      "clipIndex": 1,
+      "title": "Jane Juliet vs Yuta: La Battaglia Finale",
+      "at": "2026-12-21T08:50:33.509Z",
+      "videoId": "WWBRPZy1D6s",
+      "url": "https://youtu.be/WWBRPZy1D6s",
+      "privacy": "public"
     }
   ]
 }

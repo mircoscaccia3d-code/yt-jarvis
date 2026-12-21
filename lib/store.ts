@@ -21,8 +21,23 @@ export async function readJson<T>(file: string, fallback: T): Promise<T> {
 export async function writeJson(file: string, data: unknown): Promise<void> {
   await ensureDir(path.dirname(file));
   const tmp = `${file}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`;
-  await fs.writeFile(tmp, JSON.stringify(data, null, 2), "utf8");
-  await fs.rename(tmp, file);
+  const text = JSON.stringify(data, null, 2);
+  await fs.writeFile(tmp, text, "utf8");
+  // Su chiavetta USB il file puo' essere occupato per un attimo (sito aperto,
+  // antivirus): riprovo la sostituzione invece di far cadere l'agente.
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    try {
+      await fs.rename(tmp, file);
+      return;
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (code !== "EPERM" && code !== "EBUSY" && code !== "EACCES") throw error;
+      await new Promise((resolve) => setTimeout(resolve, 150));
+    }
+  }
+  // Ultimo tentativo: scrivo direttamente il file.
+  await fs.writeFile(file, text, "utf8");
+  await fs.rm(tmp, { force: true });
 }
 
 type LockGlobal = { __jarvisLocks?: Map<string, Promise<void>> };

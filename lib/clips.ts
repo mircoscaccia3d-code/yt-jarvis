@@ -1028,38 +1028,58 @@ async function processJob(id: string): Promise<void> {
 
       let lastProgressWrite = 0;
       const subLang = pickSubtitleLang(meta);
-      const args = [
+      const baseArgs = [
         "--no-playlist",
         "--no-warnings",
         "--newline",
         ...ytdlpExtraArgs(),
-        "-f",
-        "bv*[height<=1080][protocol=https]+ba[protocol=https]/bv*[height<=1080][protocol=sabr]+ba[protocol=sabr]/b[height<=1080][protocol=https]/b[protocol=https]/b",
         "--merge-output-format",
         "mp4",
         "-o",
         "source.%(ext)s",
       ];
-      args.push(job.sourceUrl);
-
-      await run(YTDLP, args, {
-        cwd: work,
-        timeoutMs: 25 * 60 * 1000,
-        onLine: (line) => {
-          const match = /\[download\]\s+(\d+(?:\.\d+)?)%/.exec(line);
-          if (!match) return;
-          const current = store().jobs.get(id);
-          if (!current) return;
-          const percent = Number(match[1]);
-          current.progress = Math.min(44, Math.round(10 + percent * 0.34));
-          current.step = `Scarico il video… ${percent.toFixed(0)}%`;
-          const now = Date.now();
-          if (now - lastProgressWrite > 1500) {
-            lastProgressWrite = now;
-            void persist();
+      // YouTube a volte blocca il primo flusso (errore 403): riprovo con i formati HLS.
+      const formats = [
+        "bv*[height<=1080][protocol=https]+ba[protocol=https]/bv*[height<=1080][protocol=sabr]+ba[protocol=sabr]/b[height<=1080][protocol=https]/b[protocol=https]/b",
+        "bv*[height<=720][protocol^=m3u8][vcodec^=avc]+ba[protocol^=m3u8]/b[height<=720][protocol^=m3u8]/b[protocol^=m3u8]/b",
+      ];
+      let downloadError: unknown = null;
+      let downloaded = false;
+      for (const format of formats) {
+        try {
+          await run(YTDLP, [...baseArgs, "-f", format, job.sourceUrl], {
+            cwd: work,
+            timeoutMs: 25 * 60 * 1000,
+            onLine: (line) => {
+              const match = /\[download\]\s+(\d+(?:\.\d+)?)%/.exec(line);
+              if (!match) return;
+              const current = store().jobs.get(id);
+              if (!current) return;
+              const percent = Number(match[1]);
+              current.progress = Math.min(44, Math.round(10 + percent * 0.34));
+              current.step = `Scarico il video… ${percent.toFixed(0)}%`;
+              const now = Date.now();
+              if (now - lastProgressWrite > 1500) {
+                lastProgressWrite = now;
+                void persist();
+              }
+            },
+          });
+          downloaded = true;
+          break;
+        } catch (error) {
+          downloadError = error;
+          // Tolgo i file parziali prima di riprovare.
+          for (const file of await fs.readdir(work).catch(() => [] as string[])) {
+            if (file.startsWith("source.")) await fs.rm(path.join(work, file), { force: true });
           }
-        },
-      });
+        }
+      }
+      if (!downloaded) {
+        throw downloadError instanceof Error
+          ? downloadError
+          : new Error("Non sono riuscito a scaricare il video.");
+      }
 
       // I sottotitoli di YouTube sono un extra: se YouTube limita le richieste
       // (errore 429) l'edit si fa lo stesso, con Whisper che trascrive l'audio.
