@@ -9,7 +9,12 @@
       "at": "2026-12-20T17:22:29.741Z",
       "videoId": "z3cNWeCqoX4",
       "url": "https://youtu.be/z3cNWeCqoX4",
-      "privacy": "public"
+      "privacy": "public",
+      "tiktok": {
+        "status": "PUBLISH_COMPLETE",
+        "publishId": "v_pub_file~v2-1.7721810110779082774",
+        "privacy": "SELF_ONLY"
+      }
     },
     {
       "key": "cc2bcc62e4:clip-1.mp4",
@@ -20,7 +25,12 @@
       "at": "2026-12-21T08:50:33.509Z",
       "videoId": "WWBRPZy1D6s",
       "url": "https://youtu.be/WWBRPZy1D6s",
-      "privacy": "public"
+      "privacy": "public",
+      "tiktok": {
+        "status": "PUBLISH_COMPLETE",
+        "publishId": "v_pub_file~v2-1.7721810198641248278",
+        "privacy": "SELF_ONLY"
+      }
     },
     {
       "key": "0ce363c300:clip-1.mp4",
@@ -31,7 +41,27 @@
       "at": "2026-12-21T11:55:56.920Z",
       "videoId": "ae4FM08bERY",
       "url": "https://youtu.be/ae4FM08bERY",
-      "privacy": "public"
+      "privacy": "public",
+      "tiktok": {
+        "status": "PUBLISH_COMPLETE",
+        "publishId": "v_pub_file~v2-1.7721810233915410434",
+        "privacy": "SELF_ONLY"
+      }
+    },
+    {
+      "key": "d7b1b43154:clip-1.mp4",
+      "status": "published",
+      "jobId": "d7b1b43154",
+      "clipIndex": 1,
+      "title": "Partita Caotica: Il Ritmo Non Si Ferma!",
+      "at": "2026-12-23T19:06:15.822Z",
+      "videoId": "_J3NZUx7tJI",
+      "url": "https://youtu.be/_J3NZUx7tJI",
+      "privacy": "public",
+      "tiktok": {
+        "status": "error",
+        "error": "TikTok accetta invii solo da account privati finché l'app non è approvata. Metti il profilo TikTok su Privato e riprova."
+      }
     }
   ]
 }

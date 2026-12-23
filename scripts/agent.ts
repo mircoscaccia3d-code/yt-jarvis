@@ -16,6 +16,8 @@ import { readTokens } from "../lib/youtube-auth";
 import { uploadYouTubeVideo, type YouTubePrivacy } from "../lib/youtube-upload";
 import { publishTikTokVideo, readTikTokTokens, tiktokConfigured } from "../lib/tiktok";
 import { searchVideos } from "../lib/youtube";
+import { aiJson } from "../lib/ai-providers";
+import { dayKind, generateWanVideo, wanDailyClaim, wanSessionExists, WAN_VIDEO_CREDITS } from "../lib/wan";
 
 const PUBLISHED_FILE = path.join(DATA_DIR, "published.json");
 const AGENT_FILE = path.join(DATA_DIR, "agent.json");
@@ -147,6 +149,106 @@ function clipMeta(clip: Clip): {
   return { title: clip.title.slice(0, 100), description, tags, tiktokCaption };
 }
 
+type WanClip = { prompt: string; title: string; caption: string; hashtags: string[] };
+
+async function wanClipMeta(niche: string): Promise<WanClip> {
+  const fallback: WanClip = {
+    prompt: `Cinematic anime style short: an epic sword duel at sunset between two samurai silhouettes, dramatic clouds, dynamic camera moves, sakura petals in the wind, high contrast, vibrant colors. Niche: ${niche}. Original characters, no logos, no text.`,
+    title: `Scena anime creata con AI (${niche})`,
+    caption: "Scena anime creata con l'intelligenza artificiale. Guarda fino alla fine!",
+    hashtags: ["anime", "animeedit", "ai"],
+  };
+  try {
+    const out = await aiJson<{ prompt?: string; title?: string; caption?: string; hashtags?: string[] }>(
+      "Sei un creator di short video anime in italiano. Rispondi solo con JSON valido.",
+      `Scrivi un prompt in inglese per generare con Wan 3.0 (text-to-video, 5 secondi, 720P) una scena originale in stile anime per la nicchia "${niche}". Descrivi soggetto, azione, ambientazione, luce e movimento di camera. Non citare personaggi o opere protette da copyright.
+Poi scrivi titolo (max 90 caratteri), didascalia breve (max 200 caratteri) e 4-5 hashtag, in italiano, per YouTube Shorts e TikTok.
+JSON: {"prompt":"...","title":"...","caption":"...","hashtags":["..."]}`,
+    );
+    if (out && out.prompt && out.title) {
+      return {
+        prompt: String(out.prompt),
+        title: String(out.title).slice(0, 100),
+        caption: String(out.caption ?? fallback.caption).slice(0, 300),
+        hashtags: (out.hashtags ?? fallback.hashtags).map((h) => String(h).replace(/^#/, "")).slice(0, 6),
+      };
+    }
+  } catch (error) {
+    log(`Gemini non ha preparato il testo per Wan (${error instanceof Error ? error.message : error}); uso il testo base.`);
+  }
+  return fallback;
+}
+
+/** Giorno festivo: crea il video con Wan 3.0 e lo pubblica su YouTube e TikTok. */
+async function publishWanVideo(niche: string): Promise<void> {
+  const meta = await wanClipMeta(niche);
+  const id = `wan-${new Date().toISOString().slice(0, 10)}`;
+  const file = path.join(CLIPS_DIR, id, "clip-1.mp4");
+  const key = `${id}:clip-1.mp4`;
+  const published = await readJson<PublishedFile>(PUBLISHED_FILE, { entries: [] });
+  const entries = published.entries ?? [];
+  if (entries.some((entry) => entry.key === key)) {
+    log(`Video Wan di oggi (${key}) gia' pubblicato.`);
+    return;
+  }
+  log("Genero il video con Wan 3.0...");
+  const gen = await generateWanVideo(meta.prompt, file);
+  const base: PublishedEntry = {
+    key,
+    status: "missing",
+    jobId: id,
+    clipIndex: 1,
+    title: meta.title,
+    at: new Date().toISOString(),
+  };
+  if (!gen.ok) {
+    entries.push({ ...base, status: "error", error: `Wan: ${gen.error}`.slice(0, 300) });
+    log(`Video Wan non creato: ${gen.error}`);
+    await writeJson(PUBLISHED_FILE, { entries });
+    return;
+  }
+  const privacy = publishPrivacy();
+  const hashtags = meta.hashtags.length > 0 ? meta.hashtags : ["anime", "animeedit"];
+  const tagLine = hashtags.map((tag) => `#${tag}`).join(" ");
+  const entry: PublishedEntry = { ...base, status: "missing" };
+  entries.push(entry);
+  try {
+    const bytes = new Uint8Array(await fs.readFile(file));
+    const uploaded = await uploadYouTubeVideo({
+      bytes,
+      mimeType: "video/mp4",
+      title: meta.title.slice(0, 100),
+      description: [meta.caption, tagLine, "#Shorts"].filter(Boolean).join("\n\n").slice(0, 5000),
+      tags: [...new Set([...hashtags, "Shorts"])].slice(0, 30),
+      privacyStatus: privacy,
+    });
+    entry.status = "published";
+    entry.videoId = uploaded.id;
+    entry.url = uploaded.url;
+    entry.privacy = privacy;
+    log(`Pubblicato su YouTube (Wan): "${meta.title}" -> ${uploaded.url} (${privacy}).`);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    entry.status = "error";
+    entry.error = message.slice(0, 300);
+    log(`Pubblicazione YouTube non riuscita per "${meta.title}": ${message}`);
+  }
+  if (tiktokConfigured() && (await readTikTokTokens())) {
+    try {
+      const bytes = new Uint8Array(await fs.readFile(file));
+      const caption = [meta.title, meta.caption, tagLine].filter(Boolean).join("\n").slice(0, 2000);
+      const tt = await publishTikTokVideo(new File([bytes], "clip-1.mp4", { type: "video/mp4" }), caption);
+      entry.tiktok = { status: tt.status, publishId: tt.publishId, privacy: tt.privacy };
+      log(tt.status === "FAILED" ? `TikTok non riuscito: ${tt.failReason ?? "motivo sconosciuto"}.` : `TikTok: video Wan inviato (${tt.status}).`);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      entry.tiktok = { status: "error", error: message.slice(0, 300) };
+      log(`TikTok non riuscito: ${message}`);
+    }
+  }
+  await writeJson(PUBLISHED_FILE, { entries });
+}
+
 async function main(): Promise<void> {
   await loadEnvLocal();
   reportConfig();
@@ -167,6 +269,31 @@ async function main(): Promise<void> {
     );
   }
   await bootstrapCookies();
+
+  // Wan AI: ogni giorno riscuote il bonus giornaliero e controlla i crediti.
+  let wanCredits: number | null = null;
+  if (await wanSessionExists()) {
+    const wan = await wanDailyClaim();
+    if (wan.ok) {
+      wanCredits = wan.credits;
+      log(`Wan AI: bonus giornaliero riscosso. Crediti disponibili: ${wan.credits ?? "?"}.`);
+    } else {
+      log(`Wan AI: bonus giornaliero non riscosso (${wan.error ?? "motivo sconosciuto"}).`);
+    }
+  } else {
+    log("Wan AI: non collegato su questo computer (bonus giornaliero saltato).");
+  }
+  const kind = dayKind();
+  const useWan = kind === "festivo" && wanCredits !== null && wanCredits >= WAN_VIDEO_CREDITS;
+  if (kind === "festivo") {
+    log(
+      useWan
+        ? `Oggi e' un giorno festivo: creo il video con Wan 3.0 (${wanCredits} crediti).`
+        : `Oggi e' un giorno festivo, ma i crediti Wan non bastano (${wanCredits ?? "?"}/${WAN_VIDEO_CREDITS}): uso l'edit con Gemini.`,
+    );
+  } else {
+    log("Oggi e' un giorno feriale: creo il video con Gemini (edit dei video della nicchia).");
+  }
 
   // Canali scritti a mano (campo "canali" del pulsante Run workflow su GitHub).
   const extra = (process.env.AGENT_ADD_CHANNELS ?? "")
@@ -202,6 +329,16 @@ async function main(): Promise<void> {
       }
       for (const video of result.newVideos) used.add(video.id);
     }
+  }
+
+  if (useWan) {
+    await publishWanVideo((process.env.AGENT_NICHE ?? "anime edit").trim() || "anime edit");
+    await writeJson(AGENT_FILE, {
+      usedVideoIds: [...used].slice(-500),
+      lastRunAt: new Date().toISOString(),
+    });
+    log("Fine.");
+    return;
   }
 
   // Video più visti della nicchia: diventano la base dei nuovi edit.
