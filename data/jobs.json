@@ -1,6 +1,30 @@
 {
   "jobs": [
     {
+      "id": "3cb988f1e3",
+      "sourceType": "youtube",
+      "sourceUrl": "https://www.youtube.com/watch?v=8VNXscHs4HU",
+      "fileName": null,
+      "videoId": null,
+      "title": "Video YouTube",
+      "channel": null,
+      "thumbnail": null,
+      "durationSec": 0,
+      "anime": null,
+      "episode": null,
+      "includeSubtitles": false,
+      "requestedClips": 3,
+      "status": "error",
+      "step": "Errore",
+      "progress": 5,
+      "error": "yt-dlp: ERROR: [youtube] 8VNXscHs4HU: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp for how to manually pass cookies. Also see https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies for tips on effectively exporting YouTube cookies",
+      "clips": [],
+      "transcriptSource": null,
+      "createdAt": "2026-12-31T15:59:19.510Z",
+      "updatedAt": "2026-12-31T15:59:20.803Z",
+      "channelId": null
+    },
+    {
       "id": "b07f4e36d1",
       "sourceType": "youtube",
       "sourceUrl": "https://www.youtube.com/watch?v=kvzfGkdZ80Y",
